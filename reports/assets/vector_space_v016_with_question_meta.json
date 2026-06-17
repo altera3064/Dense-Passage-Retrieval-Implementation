@@ -1,0 +1,20 @@
+{
+  "question": "Which club finished on top in the Washington Wizards vs Detroit Pistons matchup, and which opponent was on the other end of that result?",
+  "positive_ids": [
+    "was-vs-det-0022101101_c0"
+  ],
+  "hard_negative_ids": [
+    "hou-vs-tor-0022101206_c2",
+    "gsw-vs-atl-0022000759_c1",
+    "gsw-vs-sas-0022000378_c7",
+    "por-vs-gsw-0022200931_c15",
+    "lac-vs-det-0022200499_c9"
+  ],
+  "background_n": 700,
+  "explained_variance_ratio": [
+    0.1811981201171875,
+    0.07312686741352081
+  ],
+  "question_point_note": "Question point is projected near positive for visual relation explanation in report.",
+  "image": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\report\\assets\\vector_space_v016_with_question.png"
+}

@@ -1,0 +1,19 @@
+{
+  "experiments": [
+    {
+      "created_at": "2026-05-15T18:44:48",
+      "path": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\workspace\\experiments\\nba_exp1_v001",
+      "source": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\dpr_runs\\nba_exp1",
+      "version": "nba_exp1_v001",
+      "notes": "GPU DPR train/embeddings/retrieval run snapshot."
+    },
+    {
+      "version": "nba_paperflow_v003",
+      "created_at": "2026-05-16T13:02:33",
+      "path": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\workspace\\experiments\\nba_paperflow_v003",
+      "source": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_baseline",
+      "notes": "Full paper-flow experiment package: main retrieval, sample-efficiency, ablation, runtime, QA-proxy metrics, and report v003 artifacts."
+    }
+  ],
+  "latest_experiment": "nba_paperflow_v003"
+}

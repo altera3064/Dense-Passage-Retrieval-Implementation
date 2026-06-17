@@ -1,0 +1,23 @@
+{
+  "question": "How did Kyrie Irving's 22-point output functionally connect to the final outcome between Brooklyn Nets and Indiana Pacers?",
+  "answers": [
+    "Kyrie Irving",
+    "22 points",
+    "Brooklyn Nets",
+    "nets",
+    "brooklyn",
+    "Indiana Pacers",
+    "pacers",
+    "indiana"
+  ],
+  "selector": {
+    "score_anchor": "22 points",
+    "anchor1": "Kyrie Irving",
+    "anchor2": "Brooklyn Nets",
+    "positive_rule": "contains >=2 of [score, anchor1, anchor2]"
+  },
+  "pos_n": 7,
+  "hard_n": 10,
+  "background_n": 500,
+  "image": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\report\\assets\\vector_space_v007.png"
+}

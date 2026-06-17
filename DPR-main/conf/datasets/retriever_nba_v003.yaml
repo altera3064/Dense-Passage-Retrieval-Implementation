@@ -1,0 +1,10 @@
+# @package _group_
+
+nba_val:
+  _target_: dpr.data.retriever_data.CsvQASrc
+  file: C:/Users/Doohee Cho/Desktop/github/DPR/workspace/experiments/nba_paperflow_v003/data/eval_val.tsv
+
+nba_test:
+  _target_: dpr.data.retriever_data.CsvQASrc
+  file: C:/Users/Doohee Cho/Desktop/github/DPR/workspace/experiments/nba_paperflow_v003/data/eval_test.tsv
+

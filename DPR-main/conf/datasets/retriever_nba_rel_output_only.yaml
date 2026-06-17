@@ -1,0 +1,13 @@
+# @package _group_
+
+nba_rel_output_only_val:
+  _target_: dpr.data.retriever_data.CsvQASrc
+  file: C:/Users/Doohee Cho/Desktop/github/DPR/nba_dpr_output_only_relational/retrieval_assets/nba_rel_output_only_validation_qas.tsv
+
+nba_rel_output_only_test:
+  _target_: dpr.data.retriever_data.CsvQASrc
+  file: C:/Users/Doohee Cho/Desktop/github/DPR/nba_dpr_output_only_relational/retrieval_assets/nba_rel_output_only_test_qas.tsv
+
+nba_rel_output_only_train:
+  _target_: dpr.data.retriever_data.CsvQASrc
+  file: C:/Users/Doohee Cho/Desktop/github/DPR/nba_dpr_output_only_relational/retrieval_assets/nba_rel_output_only_train_qas.tsv

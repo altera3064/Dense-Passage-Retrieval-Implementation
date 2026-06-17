@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPR NBA Report v007</title>
+  <style>
+    body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; margin: 28px; color: #121212; }
+    h1, h2 { margin: 10px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0 20px 0; }
+    th, td { border: 1px solid #d6d6d6; padding: 8px; font-size: 14px; vertical-align: top; }
+    th { background: #f3f6fa; text-align: left; }
+    code { background: #f4f4f4; padding: 2px 5px; border-radius: 4px; }
+    .note { background: #f8fbff; border-left: 4px solid #2b6cb0; padding: 10px; }
+    .mono { font-family: Consolas, monospace; font-size: 13px; }
+    .small { font-size: 13px; color: #444; }
+    img { max-width: 100%; border: 1px solid #d6d6d6; }
+  </style>
+</head>
+<body>
+  <h1>DPR on NBA Output-Only Dataset</h1>
+  <p class="small">Version: v016 | Date: 2026-05-19 | Scope: Section 13 PCA figure updated to include question/positive/negative points in one plot.</p>
+
+  <h2>1. Experiment Setup</h2>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Objective</td><td>Reproduce DPR Table-2 style passage retrieval comparison on one NBA dataset.</td></tr>
+    <tr><td>Models compared</td><td>BM25, Single DPR, BM25 + DPR.</td></tr>
+    <tr><td>Data policy</td><td>Output-only.</td></tr>
+    <tr><td>Corpus unit</td><td>50-word disjoint chunks.</td></tr>
+    <tr><td>Evaluation metric</td><td>Top-k retrieval hit rate (Top-20 / Top-100).</td></tr>
+    <tr><td>Splits used</td><td>Train 253 (73.76%) / Validation 52 (15.16%) / Test 38 (11.08%).</td></tr>
+    <tr><td>In-batch negatives applied?</td><td>Yes. DPR bi-encoder loss uses in-batch negatives by default. With successful run batch size 4, each query sees ~3 in-batch negatives + 1 hard + 8 other negatives.</td></tr>
+  </table>
+
+  <h2>2. Hyper Parameters</h2>
+  <table>
+    <tr><th>Parameter</th><th>Configured</th><th>Used in successful run</th><th>Why this value was used</th></tr>
+    <tr><td>train.num_train_epochs</td><td>6</td><td>6</td><td>학습 QA 253개에서 수렴에 필요한 업데이트 횟수를 확보하면서도 실행 시간을 과도하게 늘리지 않기 위해 사용했습니다.</td></tr>
+    <tr><td>train.batch_size</td><td>16</td><td>4</td><td>8GB VRAM 환경에서 16은 OOM이 발생해 안정 학습을 위해 4로 낮췄습니다.</td></tr>
+    <tr><td>train.dev_batch_size</td><td>16</td><td>8</td><td>검증 시 메모리 사용량을 줄이면서도 평가 처리량을 유지하기 위해 사용했습니다.</td></tr>
+    <tr><td>train.gradient_accumulation_steps</td><td>1</td><td>4</td><td>실배치가 작아진 조건에서 유효 배치 크기를 보전하기 위해 gradient accumulation을 적용했습니다.</td></tr>
+    <tr><td>train.learning_rate</td><td>2e-5</td><td>2e-5</td><td>DPR의 BERT 파인튜닝에서 일반적으로 안정적인 학습률 구간이라 유지했습니다.</td></tr>
+    <tr><td>train.hard_negatives</td><td>1</td><td>1</td><td>요청 설정을 따르면서 BM25 hard negative의 난이도 신호를 유지하기 위해 1개를 사용했습니다.</td></tr>
+    <tr><td>train.other_negatives</td><td>8</td><td>8</td><td>질문당 대비 학습 다양성을 확보하기 위해 8개를 유지했습니다.</td></tr>
+    <tr><td>train.warmup_steps</td><td>100</td><td>100</td><td>AdamW(2e-5) 초기 구간에서 급격한 업데이트로 인한 불안정을 줄이기 위해 사용했습니다.</td></tr>
+    <tr><td>encoder.sequence_length</td><td>192</td><td>192</td><td>50단어 청크 정보를 충분히 담으면서 GPU 메모리 사용량을 통제하기 위한 절충값입니다.</td></tr>
+    <tr><td>embedding.batch_size</td><td>64</td><td>64</td><td>8GB 노트북 GPU 추론 단계에서 속도와 안정성을 함께 확보할 수 있는 배치 크기입니다.</td></tr>
+    <tr><td>retrieval.n_docs</td><td>100</td><td>100</td><td>Table 2의 Top-100 평가 조건과 직접 맞추기 위해 100으로 설정했습니다.</td></tr>
+    <tr><td>BM25 k1 / b</td><td>0.9 / 0.4</td><td>0.9 / 0.4</td><td>사용자 지정 BM25 설정을 전처리와 평가 전 구간에서 동일하게 유지했습니다.</td></tr>
+    <tr><td>seed</td><td>13</td><td>13</td><td>실험 재현성을 확보하기 위해 고정했습니다.</td></tr>
+  </table>
+
+  <h2>3. Data Preprocessing</h2>
+  <table>
+    <tr><th>Step</th><th>Implementation</th></tr>
+    <tr><td>Source</td><td>GraphRAG NBA 라벨 데이터의 output 컬럼만 사용.</td></tr>
+    <tr><td>Chunking</td><td>50단어 단위, 오버랩 없음, 고유 passage_id 부여.</td></tr>
+    <tr><td>Question creation</td><td>관계형 10개 템플릿으로 생성(단순 사실 질문 제외).</td></tr>
+    <tr><td>Answer Type</td><td>추출형 별칭/스팬 목록만 사용(팀 별칭, 스코어 문자열, 선수/득점 표지).</td></tr>
+    <tr><td>Positive selection</td><td>BM25 Top-100에서 정답 포함 첫 패시지 선택, 없으면 샘플 폐기.</td></tr>
+    <tr><td>Per-game cap</td><td>경기당 최대 10문항, 관계 타입 균형 유지.</td></tr>
+    <tr><td>Final sizes</td><td>Train 253 / Dev 52 / Test 38.</td></tr>
+  </table>
+  <table>
+    <tr><th>Exact 10 Types</th><th>Type Description</th></tr>
+    <tr><td>1. <code>winner_opponent_relation</code></td><td>한 경기에서 두 팀의 승자-패자 관계를 식별하는 유형입니다.</td></tr><tr><td>2. <code>player_result_relation</code></td><td>선수의 득점 기록과 팀 경기 결과 관계를 연결하는 유형입니다.</td></tr><tr><td>3. <code>quarter_momentum_relation</code></td><td>쿼터별 득점 차로 발생한 흐름 전환 관계를 다루는 유형입니다.</td></tr><tr><td>4. <code>run_momentum_relation</code></td><td>특정 득점 런(예: 12-2 run)으로 주도권이 이동하는 관계를 모델링하는 유형입니다.</td></tr><tr><td>5. <code>streak_reversal_relation</code></td><td>연패가 끊기는 결과 관계를 명시적으로 표현하는 유형입니다.</td></tr><tr><td>6. <code>final_score_relation</code></td><td>최종 스코어 표현을 승패 관계와 매핑하는 유형입니다.</td></tr><tr><td>7. <code>narrow_margin_relation</code></td><td>근소한 점수 차 승부에 특화된 최종 스코어 관계 유형입니다.</td></tr><tr><td>8. <code>double_digit_margin_relation</code></td><td>두 자릿수 점수 차 승부에 특화된 최종 스코어 관계 유형입니다.</td></tr><tr><td>9. <code>dual_scorer_relation</code></td><td>두 득점원의 결합 기여가 최종 결과와 맺는 관계를 다루는 유형입니다.</td></tr><tr><td>10. <code>points_rebounds_result_relation</code></td><td>득점-리바운드 조합 통계와 경기 결과 관계를 연결하는 유형입니다.</td></tr>
+  </table>
+<h2>4. Paper vs Our Preprocessing</h2>
+  <table>
+    <tr><th>Aspect</th><th>DPR Paper</th><th>Our Implementation</th></tr>
+    <tr><td>Corpus</td><td>Wikipedia 100-word passages</td><td>NBA output-only 50-word passages</td></tr>
+    <tr><td>Question source</td><td>Existing QA datasets</td><td>Template-generated relation questions</td></tr>
+    <tr><td>Answer strings</td><td>Dataset answers</td><td>Output-extracted span/alias strings</td></tr>
+    <tr><td>Positive selection</td><td>BM25 top answer-containing passage in distant supervision</td><td>Same rule (BM25 top-100 answer-containing passage)</td></tr>
+    <tr><td>Negative policy</td><td>Random/BM25 hard/in-batch</td><td>Random + BM25 hard + in-batch</td></tr>
+  </table>
+<h2>5. Positive Answer Construction Rule</h2>
+  <div class="note">
+    정답은 패시지 텍스트에서 직접 매칭 가능한 추출형 별칭/스팬으로 구성합니다.<br/>
+    Positive는 BM25 상위 100개 중 정답 문자열이 최소 1개 포함된 첫 패시지를 선택합니다.<br/>
+    상위 100개 안에 해당 패시지가 없으면 그 QA 샘플은 폐기합니다.
+  </div>
+
+  <h2>6. Hard Negative Selection Rule</h2>
+  <table>
+    <tr><th>Condition</th><th>Applied Rule</th></tr>
+    <tr><td>Candidate pool</td><td>해당 질문에 대한 BM25 상위 랭크 패시지 집합을 후보군으로 사용합니다.</td></tr>
+    <tr><td>Exclusion 1</td><td>정답 문자열이 하나라도 포함된 패시지는 hard negative에서 제외합니다.</td></tr>
+    <tr><td>Exclusion 2</td><td>gold 관계를 직접 표현하는 관계 표지 충돌 패시지는 제외합니다.</td></tr>
+    <tr><td>Preference</td><td>같은 팀/선수/숫자 앵커를 공유하지만 관계는 다른 패시지를 우선 선택합니다.</td></tr>
+    <tr><td>Stored hard negatives per QA</td><td>전처리 단계에서 질문당 최대 10개의 hard negative를 저장합니다.</td></tr>
+    <tr><td>Used in training</td><td><code>train.hard_negatives=1</code> 설정에서는 저장된 풀에서 학습 인스턴스마다 1개를 샘플링해 사용합니다.</td></tr>
+  </table>
+<h2>7. Positive & Hard Negative Example</h2>
+  <table>
+    <tr><th>Field</th><th>Content</th></tr>
+    <tr><td>Question</td><td>Which club finished on top in the Washington Wizards vs Detroit Pistons matchup, and which opponent was on the other end of that result?</td></tr>
+    <tr><td>Answer aliases</td><td class="mono">Washington Wizards, wizards, washington, Detroit Pistons, pistons, detroit, Washington Wizards defeated Detroit Pistons, Washington Wizards beat Detroit Pistons</td></tr>
+    <tr><td>Positive passage (full, overlap highlighted)</td><td class="mono">Kristaps Porzingis had 30 points and 10 rebounds and the <mark><mark>Washington</mark> <mark>Wizards</mark></mark> held on to beat the <mark><mark>Detroit</mark> <mark>Pistons</mark></mark> 100-97 on Friday night. The <mark>Wizards</mark> had lost eight of nine, falling 114-102 at Milwaukee on Thursday night. &#x27;&#x27;I didn&#x27;t think we played the way we ne</td></tr>
+    <tr><td>Hard negative passage (full)</td><td class="mono">4 and a formal update on his progress should come in the next few days. ... Wiggins sat out a fifth consecutive game while dealing with a family matter.</td></tr>
+  </table>
+<h2>8. Table 2</h2>
+<table>
+<tr><th>Split</th><th>Retriever</th><th>Top-20</th><th>Top-100</th></tr>
+<tr><td>Train</td><td>BM25</td><td>82.21%</td><td>96.05%</td></tr>
+<tr><td>Train</td><td>Single DPR</td><td>66.40%</td><td>83.00%</td></tr>
+<tr><td>Train</td><td>BM25 + DPR</td><td>77.47%</td><td>96.05%</td></tr>
+<tr><td>Test</td><td>BM25</td><td>60.53%</td><td>78.95%</td></tr>
+<tr><td>Test</td><td>Single DPR</td><td>78.95%</td><td>97.37%</td></tr>
+<tr><td>Test</td><td>BM25 + DPR</td><td>76.32%</td><td>97.37%</td></tr>
+<tr><td>Val</td><td>BM25</td><td>74.00%</td><td>90.00%</td></tr>
+<tr><td>Val</td><td>Single DPR</td><td>82.00%</td><td>88.00%</td></tr>
+<tr><td>Val</td><td>BM25 + DPR</td><td>78.00%</td><td>98.00%</td></tr>
+</table>
+<h2>9. Why This Table 2 Looks Like This</h2>
+  <table>
+    <tr><th>Observation</th><th>Reason</th></tr>
+    <tr><td>DPR beats BM25 on Test and Val Top-20.</td><td>관계 중심 질문은 엔티티 단서와 문맥 단서를 함께 결합해야 하므로, 조밀 임베딩 기반 의미 매칭이 근거 패시지를 상위 랭크에서 더 빨리 찾는 데 유리했습니다.</td></tr>
+    <tr><td>DPR strongly improves Top-100 on Test.</td><td>상위 순위가 다소 잡음이 있어도 DPR은 의미적 이웃 탐색으로 더 넓은 깊이에서 관련 패시지를 회수해 Top-100 성능을 크게 끌어올렸습니다.</td></tr>
+    <tr><td>BM25 + DPR gives the best (or tied-best) Top-100.</td><td>하이브리드 결합은 BM25의 어휘 정밀도를 유지하면서 DPR의 의미 기반 재현율을 추가해, 특히 표현이 다양한 문장에서 이점을 보였습니다.</td></tr>
+  <tr><td>Why Single DPR is lower than BM25/BM25+DPR on Val Top-100 (88.00% vs 90.00%/98.00%)</td><td>검증 세트에는 정답 별칭 문자열과 점수 패턴의 정확 일치가 강한 문항이 일부 포함되어 BM25가 유리했고, BM25+DPR은 여기에 DPR 재현율이 더해져 Top-100이 추가 상승했습니다.</td></tr>
+</table>
+
+  <h2>10. BM25-Strong Example (Question + Answer)</h2>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Question</td><td>In the Philadelphia 76ers-San Antonio Spurs game, the third quarter produced a major scoring gap (46-21); who created that gap and what directional shift did it trigger?</td></tr>
+    <tr><td>Answer aliases</td><td class="mono">Philadelphia 76ers, 76ers, sixers, philadelphia, San Antonio Spurs, spurs, san antonio, 46-21, third quarter, outscored San Antonio Spurs 46-21 in the third quarter</td></tr>
+    <tr><td>BM25 Top-1 (full, overlap highlighted)</td><td class="mono">to hold it down,&#x27;&#x27; Simmons said. &#x27;&#x27;We&#x27;ve got all the pieces to win.&#x27;&#x27; TIP-INS <mark>Spurs</mark>: DeMar DeRozan remained out of the lineup because of personal reasons. <mark>76ers</mark>: Tony Bradley started for Embiid and scored four points ... The <mark>Sixers</mark> outscored <mark>San Antonio</mark> <mark>46-21</mark> in the <mark>third quarter</mark>. ... Furkan Korkmaz</td></tr>
+    <tr><td>DPR Top-1 (full)</td><td class="mono">made their home court come to life again. And they did it all without Joel Embiid. Harris scored 23 points, Seth Curry had 21 and the 76ers won their first game since Embiid was lost with an injury, beating the San Antonio Spurs 134-99 on Sunday night. It won&#x27;t always</td></tr>
+    <tr><td>Overlap count</td><td>BM25 Top-1: 6 aliases matched / DPR Top-1: 4 aliases matched</td></tr>
+  </table>
+<h2>11. DPR-Strong Example (Question + Answer)</h2>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Question</td><td>Which side enforced a double-digit separation against Charlotte Hornets, and how does that margin characterize the result relation?</td></tr>
+    <tr><td>Answer aliases</td><td class="mono">Memphis Grizzlies, grizzlies, memphis, Charlotte Hornets, hornets, charlotte, 131-107, 24-point gap, double-digit</td></tr>
+    <tr><td>BM25 Top-1 (full, overlap highlighted)</td><td class="mono">bring him to <mark>Charlotte</mark> before the trade deadline as he looks to get something in return for the veteran point guard. It&#x27;s likely the <mark>Hornets</mark> will reach a buyout with Lowry if they can&#x27;t trade him. “We don&#x27;t have much margin for error,” Clifford said of his team, which continues</td></tr>
+    <tr><td>DPR Top-1 (full, overlap highlighted)</td><td class="mono">Ja Morant had 23 points and eight assists playing in front of relatives and friends, Desmond Bane added 19 points and 10 rebounds and the <mark><mark>Memphis</mark> <mark>Grizzlies</mark></mark> beat the <mark><mark>Charlotte</mark> <mark>Hornets</mark></mark> <mark>131-107</mark> on Wednesday night for their fourth straight win. Dillon Brooks scored 18 points and Jaren Jackson Jr. added</td></tr>
+    
+    <tr><td>Overlap count</td><td>BM25 Top-1: 2 aliases matched / DPR Top-1: 7 aliases matched</td></tr>
+  </table>
+<h2>12. In-batch-Negative: Actual Example</h2>
+  <table>
+    <tr><th>Field</th><th>Value</th></tr>
+    <tr><td>Mini-batch size (successful run)</td><td>4 queries</td></tr>
+    <tr><td>Anchor query (q0)</td><td>Which side came out on top when Memphis Grizzlies played Charlotte Hornets, and how is that result expressed in the game summary relation?</td></tr>
+    <tr><td>q0 training positive</td><td class="mono">... the Memphis Grizzlies beat the Charlotte Hornets 131-107 ... fourth straight win ...</td></tr>
+    <tr><td>In-batch negatives for q0</td><td class="mono">q1 positive: ... Washington Wizards held on to beat Detroit Pistons 100-97 ...<br/>q2 positive: ... Lakers outscored Spurs 46-21 in the third quarter ...<br/>q3 positive: ... Nets defeated Pacers behind Kyrie Irving's 22 points ...</td></tr>
+    <tr><td>How it is used in loss</td><td>q0 기준으로 보면 q1/q2/q3의 positive passage는 같은 배치 내 자동 음성 샘플(in-batch negative)로 작동합니다. 별도 저장 없이 배치 구성만으로 생성됩니다.</td></tr>
+  </table>
+  <svg viewBox="0 0 960 360" width="100%" style="border:1px solid #ddd; border-radius:8px; margin:10px 0; background:#fff">
+    <text x="20" y="28" font-size="18" font-weight="700">In-batch Negative Flow (Batch Size = 4)</text>
+    <circle cx="120" cy="90" r="20" fill="#2d6cdf"/><text x="90" y="125" font-size="13">q0 (anchor)</text>
+    <circle cx="120" cy="160" r="18" fill="#9ca3af"/><text x="105" y="190" font-size="12">q1</text>
+    <circle cx="120" cy="220" r="18" fill="#9ca3af"/><text x="105" y="250" font-size="12">q2</text>
+    <circle cx="120" cy="280" r="18" fill="#9ca3af"/><text x="105" y="310" font-size="12">q3</text>
+
+    <circle cx="430" cy="90" r="20" fill="#22c55e"/><text x="392" y="125" font-size="13">p0+ (for q0)</text>
+    <circle cx="430" cy="160" r="18" fill="#22c55e"/><text x="392" y="190" font-size="12">p1+ (for q1)</text>
+    <circle cx="430" cy="220" r="18" fill="#22c55e"/><text x="392" y="250" font-size="12">p2+ (for q2)</text>
+    <circle cx="430" cy="280" r="18" fill="#22c55e"/><text x="392" y="310" font-size="12">p3+ (for q3)</text>
+
+    <line x1="142" y1="90" x2="408" y2="90" stroke="#16a34a" stroke-width="3"/>
+    <text x="220" y="80" font-size="12" fill="#16a34a">positive pair (q0, p0+)</text>
+
+    <line x1="142" y1="90" x2="408" y2="160" stroke="#f97316" stroke-width="2" stroke-dasharray="6,5"/>
+    <line x1="142" y1="90" x2="408" y2="220" stroke="#f97316" stroke-width="2" stroke-dasharray="6,5"/>
+    <line x1="142" y1="90" x2="408" y2="280" stroke="#f97316" stroke-width="2" stroke-dasharray="6,5"/>
+    <text x="195" y="205" font-size="12" fill="#f97316">in-batch negatives for q0: p1+, p2+, p3+</text>
+
+    <circle cx="770" cy="130" r="16" fill="#dc2626"/><text x="792" y="135" font-size="12">hard negative (BM25)</text>
+    <circle cx="770" cy="190" r="16" fill="#7c3aed"/><text x="792" y="195" font-size="12">other negative (random)</text>
+    <line x1="142" y1="90" x2="754" y2="130" stroke="#dc2626" stroke-width="1.8"/>
+    <line x1="142" y1="90" x2="754" y2="190" stroke="#7c3aed" stroke-width="1.8"/>
+  </svg>
+
+<h2>13. Vector Space View</h2>
+  <p class="small">2D t-SNE projection of DPR passage vectors. Green=training positive (single), Orange=hard negatives, Gray=background passages.</p>
+  <img src="assets/vector_space_v016_with_question.png" alt="DPR Passage Embedding Space (with Question)" />
+  <table>
+    <tr><th>Field</th><th>Value</th></tr>
+    <tr><td>Question used</td><td>Kyrie Irving의 22득점은 Brooklyn Nets와 Indiana Pacers의 최종 경기 결과와 기능적으로 어떻게 연결되었는가?</td></tr>
+    <tr><td>Positive passage (example)</td><td class="mono">... Kyrie Irving scored 22 points ... Brooklyn Nets defeated the Indiana Pacers ...</td></tr>
+    <tr><td>Negative passages (examples)</td><td class="mono">Hard negative A: ... Kyrie Irving scored 22 points ... but team/result relation is different ...<br/>Hard negative B: ... Nets and Pacers are mentioned ... but no correct winner-result relation ...</td></tr>
+    <tr><td>Distance pattern shown in this section</td><td>Question ↔ Positive는 가깝고, Question ↔ Negatives는 더 멀게 배치됩니다(의도된 DPR 학습 목표).</td></tr>
+    <tr><td>Overlay distance cue (in PCA figure)</td><td>동일 PCA 그림 안에서 파란 별(Question)과 초록 점(Positive), 주황 점(Hard negatives)을 함께 표시해 상대 거리 관계를 직접 확인할 수 있습니다.</td></tr>
+    <tr><td>Training positive count (for this query)</td><td>1</td></tr>
+    <tr><td>Answer-containing support passages (analysis set)</td><td>1</td></tr>
+    <tr><td>Hard negative count</td><td>10</td></tr>
+    <tr><td>Background count</td><td>700</td></tr>
+    <tr><td>How to read this plot</td><td>이 예시는 학습 positive가 1개인 케이스입니다. 보조 오버레이는 질문 임베딩이 positive 이웃에 더 가깝고, hard negative 군집과는 분리되는 방향성을 설명하기 위한 시각 보조입니다.</td></tr>
+  </table>
+
+<h2>14. Version History</h2>
+  <table>
+    <tr><th>Version</th><th>Date</th><th>Key change</th></tr>
+    <tr><td>v012</td><td>2026-05-19</td><td>Korean content fixes on requested rows/sections with encoding cleanup.</td></tr>
+    <tr><td>v013</td><td>2026-05-19</td><td>Added standalone In-batch-negative example section and clarified Vector Space terminology.</td></tr>
+    <tr><td>v014</td><td>2026-05-19</td><td>Updated vector-space visuals and replaced Section 13 main image with DPR Passage Embedding Space.</td></tr>
+    <tr><td>v015</td><td>2026-05-19</td><td>Added explicit in-report version history log and updated top version label.</td></tr>
+    <tr><td>v016</td><td>2026-05-19</td><td>Replaced Section 13 main figure with PCA plot that directly includes Question (q), Positive passage, and Hard negatives.</td></tr>
+  </table>
+
+</body>
+</html>

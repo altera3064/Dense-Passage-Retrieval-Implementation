@@ -1,0 +1,50 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <rect width="1400" height="900" fill="#ffffff"/>
+  <text x="50" y="70" font-size="42" font-family="Arial" font-weight="700" fill="#111827">DPR Passage Embedding Space (Question-Positive-Negative)</text>
+  <text x="50" y="110" font-size="24" font-family="Arial" fill="#374151">2D view: question should be closer to positive passage and farther from negatives</text>
+
+  <rect x="60" y="150" width="1280" height="670" rx="14" fill="#f9fafb" stroke="#d1d5db"/>
+
+  <!-- background cloud -->
+  <g fill="#d1d5db" opacity="0.45">
+    <circle cx="280" cy="300" r="8"/><circle cx="320" cy="370" r="7"/><circle cx="360" cy="260" r="7"/>
+    <circle cx="420" cy="330" r="8"/><circle cx="500" cy="280" r="7"/><circle cx="560" cy="360" r="8"/>
+    <circle cx="650" cy="300" r="7"/><circle cx="740" cy="350" r="8"/><circle cx="820" cy="280" r="7"/>
+    <circle cx="900" cy="330" r="8"/><circle cx="980" cy="270" r="7"/><circle cx="1060" cy="350" r="8"/>
+    <circle cx="1140" cy="300" r="7"/><circle cx="1230" cy="360" r="8"/>
+    <circle cx="250" cy="500" r="7"/><circle cx="340" cy="560" r="8"/><circle cx="430" cy="500" r="7"/>
+    <circle cx="510" cy="580" r="8"/><circle cx="590" cy="520" r="7"/><circle cx="680" cy="570" r="8"/>
+    <circle cx="760" cy="520" r="7"/><circle cx="840" cy="580" r="8"/><circle cx="930" cy="520" r="7"/>
+    <circle cx="1010" cy="570" r="8"/><circle cx="1090" cy="520" r="7"/><circle cx="1180" cy="580" r="8"/>
+  </g>
+
+  <!-- hard negative cluster -->
+  <g>
+    <circle cx="980" cy="420" r="16" fill="#f59e0b" stroke="#7c2d12"/>
+    <circle cx="1030" cy="450" r="16" fill="#f59e0b" stroke="#7c2d12"/>
+    <circle cx="960" cy="480" r="16" fill="#f59e0b" stroke="#7c2d12"/>
+    <circle cx="1020" cy="510" r="16" fill="#f59e0b" stroke="#7c2d12"/>
+    <text x="1080" y="470" font-size="24" font-family="Arial" fill="#92400e">Hard negatives</text>
+  </g>
+
+  <!-- positive and question -->
+  <circle cx="560" cy="430" r="20" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+  <text x="590" y="438" font-size="24" font-family="Arial" fill="#166534">Positive passage (p+)</text>
+
+  <polygon points="460,430 474,470 518,470 482,495 496,535 460,510 424,535 438,495 402,470 446,470" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+  <text x="530" y="520" font-size="24" font-family="Arial" fill="#1e40af">Question embedding (q)</text>
+
+  <!-- distance arrows -->
+  <line x1="470" y1="470" x2="540" y2="440" stroke="#16a34a" stroke-width="6"/>
+  <text x="470" y="410" font-size="22" font-family="Arial" fill="#15803d">short distance (high similarity)</text>
+
+  <line x1="485" y1="490" x2="940" y2="435" stroke="#ea580c" stroke-width="4" stroke-dasharray="14 10"/>
+  <text x="630" y="540" font-size="22" font-family="Arial" fill="#c2410c">long distance (lower similarity to negatives)</text>
+
+  <!-- legend -->
+  <rect x="90" y="680" width="540" height="120" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+  <circle cx="130" cy="720" r="12" fill="#22c55e"/><text x="155" y="728" font-size="20" font-family="Arial" fill="#111827">Positive passage</text>
+  <circle cx="130" cy="760" r="12" fill="#f59e0b"/><text x="155" y="768" font-size="20" font-family="Arial" fill="#111827">Hard negatives</text>
+  <polygon points="360,708 368,730 392,730 372,744 380,766 360,752 340,766 348,744 328,730 352,730" fill="#2563eb"/>
+  <text x="410" y="738" font-size="20" font-family="Arial" fill="#111827">Question embedding</text>
+</svg>

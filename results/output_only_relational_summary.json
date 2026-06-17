@@ -1,0 +1,65 @@
+{
+  "summaries": [
+    {
+      "split": "train",
+      "input_games": 197,
+      "passages": 2595,
+      "qa_samples": 253,
+      "target_wordpiece_tokens": 159980,
+      "estimated_wordpiece_tokens": 159920,
+      "output_json": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\dpr_nba_rel_output_only_train.json",
+      "output_passages": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\passages_rel_output_only_train.jsonl"
+    },
+    {
+      "split": "validation",
+      "input_games": 24,
+      "passages": 323,
+      "qa_samples": 52,
+      "target_wordpiece_tokens": 20010,
+      "estimated_wordpiece_tokens": 19855,
+      "output_json": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\dpr_nba_rel_output_only_validation.json",
+      "output_passages": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\passages_rel_output_only_validation.jsonl"
+    },
+    {
+      "split": "test",
+      "input_games": 24,
+      "passages": 313,
+      "qa_samples": 38,
+      "target_wordpiece_tokens": 20010,
+      "estimated_wordpiece_tokens": 19491,
+      "output_json": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\dpr_nba_rel_output_only_test.json",
+      "output_passages": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\passages_rel_output_only_test.jsonl"
+    }
+  ],
+  "retrieval_assets": {
+    "ctx_tsv": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\retrieval_assets\\nba_rel_output_only_ctx.tsv",
+    "train_qas_tsv": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\retrieval_assets\\nba_rel_output_only_train_qas.tsv",
+    "validation_qas_tsv": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\retrieval_assets\\nba_rel_output_only_validation_qas.tsv",
+    "test_qas_tsv": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\retrieval_assets\\nba_rel_output_only_test_qas.tsv"
+  },
+  "summary_path": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_output_only_relational\\summary_rel_output_only.json",
+  "rules": {
+    "data_policy": "output_only",
+    "fact_questions": "disallowed",
+    "answer_style": "extractive_spans_and_aliases_only",
+    "min_relational_links": ">=2 entities/events per QA",
+    "hard_negative_policy": "same entities/numbers, different relation",
+    "chunk_size_words": 50,
+    "questions_per_game_cap": 10,
+    "relation_type_mix": "balanced across target relation types",
+    "relation_types": [
+      "winner_opponent_relation",
+      "player_result_relation",
+      "quarter_momentum_relation",
+      "run_momentum_relation",
+      "streak_reversal_relation",
+      "final_score_relation",
+      "narrow_margin_relation",
+      "double_digit_margin_relation",
+      "dual_scorer_relation",
+      "points_rebounds_result_relation"
+    ],
+    "positive_selection": "BM25 top-100 passage containing answer (distant supervision style)",
+    "discard_rule": "drop QA if BM25 top-100 has no answer-containing passage"
+  }
+}

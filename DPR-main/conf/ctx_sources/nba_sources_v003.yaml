@@ -1,0 +1,6 @@
+# @package _group_
+
+nba_ctx:
+  _target_: dpr.data.retriever_data.CsvCtxSrc
+  file: C:/Users/Doohee Cho/Desktop/github/DPR/nba_dpr_baseline/retrieval_assets/nba_ctx.tsv
+

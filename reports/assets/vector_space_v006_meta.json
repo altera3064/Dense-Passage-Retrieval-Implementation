@@ -1,0 +1,31 @@
+{
+  "question": "Which club finished on top in the Washington Wizards vs Detroit Pistons matchup, and which opponent was on the other end of that result?",
+  "answers": [
+    "Washington Wizards",
+    "wizards",
+    "washington",
+    "Detroit Pistons",
+    "pistons",
+    "detroit",
+    "Washington Wizards defeated Detroit Pistons",
+    "Washington Wizards beat Detroit Pistons"
+  ],
+  "pos_ids": [
+    "was-vs-det-0022101101_c0"
+  ],
+  "hard_ids": [
+    "por-vs-gsw-0022200931_c15",
+    "hou-vs-tor-0022101206_c2",
+    "gsw-vs-sas-0022000378_c7",
+    "lac-vs-det-0022200499_c9",
+    "gsw-vs-atl-0022000759_c1"
+  ],
+  "background_n": 700,
+  "hard_n": 10,
+  "pos_n": 1,
+  "explained_variance_ratio": [
+    0.17834851145744324,
+    0.08005630970001221
+  ],
+  "image": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\report\\assets\\vector_space_v006.png"
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "split": "train",
+    "input_games": 78,
+    "passages": 535,
+    "qa_samples": 437,
+    "target_wordpiece_tokens": 63992,
+    "estimated_wordpiece_tokens": 63768,
+    "output_json": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_baseline\\dpr_nba_train.json",
+    "output_passages": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_baseline\\passages_train_w100_no_overlap.jsonl"
+  },
+  {
+    "split": "validation",
+    "input_games": 9,
+    "passages": 63,
+    "qa_samples": 52,
+    "target_wordpiece_tokens": 8004,
+    "estimated_wordpiece_tokens": 7411,
+    "output_json": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_baseline\\dpr_nba_validation.json",
+    "output_passages": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_baseline\\passages_validation_w100_no_overlap.jsonl"
+  },
+  {
+    "split": "test",
+    "input_games": 9,
+    "passages": 63,
+    "qa_samples": 48,
+    "target_wordpiece_tokens": 8004,
+    "estimated_wordpiece_tokens": 7480,
+    "output_json": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_baseline\\dpr_nba_test.json",
+    "output_passages": "C:\\Users\\Doohee Cho\\Desktop\\github\\DPR\\nba_dpr_baseline\\passages_test_w100_no_overlap.jsonl"
+  }
+]
